@@ -6,13 +6,20 @@ class PersonTile extends StatelessWidget {
     super.key,
     required this.person,
     required this.onTap,
+    required this.isFavourite,
+    required this.onToggleFavourite,
+    this.note,
   });
 
   final Person person;
   final VoidCallback onTap;
+  final bool isFavourite;
+  final VoidCallback onToggleFavourite;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
+    final locationLine = '${person.city}, ${person.country} · ${person.nat}';
     return ListTile(
       leading: ClipOval(
         child: Image.network(
@@ -31,7 +38,17 @@ class PersonTile extends StatelessWidget {
         person.fullName,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text('${person.city}, ${person.country} · ${person.nat}'),
+      subtitle: note != null && note!.isNotEmpty
+          ? Text('$locationLine\n$note')
+          : Text(locationLine),
+      isThreeLine: note != null && note!.isNotEmpty,
+      trailing: IconButton(
+        icon: Icon(
+          isFavourite ? Icons.star : Icons.star_border,
+          color: isFavourite ? Colors.amber : null,
+        ),
+        onPressed: onToggleFavourite,
+      ),
       onTap: onTap,
     );
   }
