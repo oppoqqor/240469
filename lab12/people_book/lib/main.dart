@@ -1,16 +1,26 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'cubit/people_cubit.dart';
+import 'data/people_api.dart';
+import 'screens/people_screen.dart';
 
 void main() {
-  runApp(const MainApp());
+  runApp(const PeopleBookApp());
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+class PeopleBookApp extends StatelessWidget {
+  const PeopleBookApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
+    return RepositoryProvider(
+      create: (_) => PeopleApi(),
+      child: BlocProvider(
+        create: (context) => PeopleCubit(context.read<PeopleApi>())..load(),
+        child: const MaterialApp(
+          home: PeopleScreen(),
+        ),
+      ),
     );
   }
 }
