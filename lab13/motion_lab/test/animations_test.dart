@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:motion_lab/demos/animated_list_demo.dart';
+import 'package:motion_lab/demos/explicit_demo.dart';
+import 'package:motion_lab/demos/hero_demo.dart';
 import 'package:motion_lab/demos/implicit_demo.dart';
+import 'package:motion_lab/demos/staggered_demo.dart';
 
 void main() {
   testWidgets('ImplicitDemo box grows smoothly to 220', (tester) async {
@@ -31,5 +35,51 @@ void main() {
       ),
     );
     expect(fade.opacity.value, 1.0);
+  });
+
+  testWidgets('ExplicitDemo reaches 50 % after 1 second', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ExplicitDemo()));
+
+    await tester.tap(find.text('Forward'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('50 %'), findsOneWidget);
+  });
+
+  testWidgets('StaggeredDemo box reaches 200 width after tap', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: StaggeredDemo()));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(find.byType(Container)).width, 200);
+  });
+
+  testWidgets('AnimatedListDemo inserts Item 4 and deletes it', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AnimatedListDemo()));
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(find.text('Item 4'), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Item 4'),
+        matching: find.byIcon(Icons.delete),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Item 4'), findsNothing);
+  });
+
+  testWidgets('HeroDemo opens detail screen showing box-0', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HeroDemo()));
+
+    await tester.tap(find.text('Red'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('box-0'), findsOneWidget);
   });
 }
