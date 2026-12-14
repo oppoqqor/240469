@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:motion_lab/demos/animated_list_demo.dart';
+import 'package:motion_lab/demos/custom_demo.dart';
 import 'package:motion_lab/demos/explicit_demo.dart';
 import 'package:motion_lab/demos/hero_demo.dart';
 import 'package:motion_lab/demos/implicit_demo.dart';
 import 'package:motion_lab/demos/staggered_demo.dart';
+import 'package:motion_lab/widgets/ring_painter.dart';
+import 'package:motion_lab/widgets/wave_painter.dart';
 
 void main() {
   testWidgets('ImplicitDemo box grows smoothly to 220', (tester) async {
@@ -81,5 +84,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('box-0'), findsOneWidget);
+  });
+
+  test('RingPainter.shouldRepaint checks progress changes', () {
+    expect(const RingPainter(0.5).shouldRepaint(const RingPainter(0.5)), isFalse);
+    expect(const RingPainter(0.5).shouldRepaint(const RingPainter(0.75)), isTrue);
+  });
+
+  testWidgets('CustomDemo pumps for 1 second with WavePainter', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CustomDemo()));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WavePainter),
+      findsOneWidget,
+    );
   });
 }

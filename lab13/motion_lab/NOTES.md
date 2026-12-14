@@ -1,5 +1,16 @@
 # Lab 13 Notes
 
+## Part 1
+
+**First question in Flutter's animation decision tree:**
+The top-level tree asks if the animation is more like a drawing (use Rive/Lottie) or code-based, and the code-based implicit vs explicit tree asks whether the animation repeats forever (or needs discontinuous control / multiple widgets coordinated together).
+
+**Which 3 rows in T2 are really explicit (controller-based) under the hood even if you don't create a controller:**
+Pre-canned (`OpenContainer` / `FadeThroughTransition`), Shared element (`Hero`), and Animated list (`AnimatedList`). Flutter or the `animations` package creates and drives the `AnimationController` internally for all three.
+
+**Setting `timeDilation = 5.0` and opening a demo:**
+The built-in `MaterialPageRoute` page slide/fade transition and the `ListTile` ink splash ripple both became 5x slower too, even though we did not write them.
+
 ## Part 2
 
 **Curves.easeOutBack (T4):**
@@ -44,3 +55,42 @@ Because we already deleted the item from `_items` before calling `removeItem`, s
 
 **Trying `AnimatedGrid` in 2 columns (T14):**
 Changing `AnimatedList` to `AnimatedGrid` swaps `GlobalKey<AnimatedListState>` for `GlobalKey<AnimatedGridState>` and adds a `gridDelegate` (`SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2)`). Also, `ScaleTransition` + `FadeTransition` looks better than `SizeTransition` in a grid because each cell has a fixed box size.
+
+## Part 5
+
+**Asset sources and licences:**
+- `assets/lottie/heart.json`: `TwitterHeartButton.json` from `xvrh/lottie-flutter` (`https://github.com/xvrh/lottie-flutter/blob/master/example/assets/TwitterHeartButton.json`), MIT License.
+- `assets/rive/vehicles.riv`: `vehicles.riv` from Rive official CDN / `rive-app/rive-flutter` (`https://cdn.rive.app/animations/vehicles.riv`), MIT License.
+
+**Removing `super(repaint: progress)` from `WavePainter`:**
+The wave freezes completely. Setting `shouldRepaint` to `true` does not fix it because `shouldRepaint` is only called when the widget rebuilds with a new painter object, and `_CustomDemoState` never calls `setState` on each tick. `super(repaint: progress)` is what tells `RenderCustomPaint` to listen directly to the controller and call `paint` on every frame.
+
+**Lottie JSON `fr`, `ip`, `op` vs `composition.duration`:**
+In `assets/lottie/heart.json`, `fr` is `60`, `ip` is `0`, and `op` is `116`. The length is `(116 - 0) / 60 = 1.933` seconds (about `1933 ms`), which matches `composition.duration`.
+
+**What a Rive state machine can do that Lottie cannot:**
+A Rive state machine can blend smoothly between different animation states in real time based on live inputs (triggers, booleans, numbers) from app code, whereas a Lottie file is basically a single fixed timeline you can only scrub, play, or reverse.
+
+**When `CustomPainter` is better than a Lottie file:**
+When you need tiny bundle size (a few lines of Dart instead of a 30+ KB JSON), dynamic app theme colors at runtime, or shapes driven directly by live data (like a progress ring at any percentage or charts/waveforms).
+
+## Checkpoint questions
+
+**1. Trace one frame of the explicit demo from screen refresh to rotated logo:**
+The display vsync signal wakes up the `Ticker` (created by `SingleTickerProviderStateMixin` in `_ExplicitDemoState` inside `lib/demos/explicit_demo.dart`). The `Ticker` calls `AnimationController` (`_controller`, created in `_ExplicitDemoState` in `lib/demos/explicit_demo.dart`), which updates its linear `value` between `0.0` and `1.0` and notifies listeners. `CurvedAnimation` (`_turns`, also created in `_ExplicitDemoState` in `lib/demos/explicit_demo.dart`) reads `_controller.value` and maps it through `Curves.easeInOut`. `RotationTransition` (built in `_ExplicitDemoState.build` in `lib/demos/explicit_demo.dart`) listens to `_turns` and updates its underlying `Transform` / `RenderTransform` render object (created by Flutter's `Transform` widget inside `RotationTransition`), which applies the new rotation matrix and paints the rotated `FlutterLogo` on screen.
+
+**2. Implicit vs explicit (one demo each, why it fits, when to switch):**
+- Implicit: `ImplicitDemo` (`lib/demos/implicit_demo.dart`) uses `AnimatedContainer` and `AnimatedOpacity` because we just flip a boolean (`_big`) between two states and do not need manual playback control.
+- Explicit: `ExplicitDemo` (`lib/demos/explicit_demo.dart`) uses `AnimationController` because the user needs Forward, Reverse, Repeat, Ping-pong, Stop, and a Slider to scrub the exact frame.
+- Switch from implicit to explicit when you need looping (`repeat`), scrubbing, pausing/reversing on demand, physics simulations, or coordinating multiple animations on one timeline.
+
+**3. What a `Tween` decides vs a `Curve`:**
+A `Tween` decides the output range of values (begin and end). A `Curve` decides the rate of change over time (remapping linear `t` in `0..1`). For `Tween<double>(begin: 100, end: 200)` at half the duration (`t = 0.5`), `Curves.linear` gives `150`. With `Curves.easeIn`, the value is smaller than `150` (around `131`), because `easeIn` starts slowly and accelerates later.
+
+**4. What `Hero` and `AnimatedList` need, and what breaks if missing:**
+- `Hero` needs the exact same `tag` on both routes (and unique tags within a single route). If tags do not match, no flight happens; if two Heroes share a tag on the same screen, Flutter throws a duplicate hero tag exception when navigating.
+- `AnimatedList` needs a `GlobalKey<AnimatedListState>` and requires mutating your backing list (`_items`) in lockstep with `insertItem`/`removeItem` at the same index. If they get out of sync or you forget to notify the key, items render wrong or throw a `RangeError`.
+
+**5. Why every `AnimationController` must be disposed and why `vsync` is required:**
+- Disposing releases the underlying `Ticker` when the widget leaves the tree. Skipping `dispose()` throws `was disposed with an active Ticker` in debug mode and leaks memory/CPU ticks in release mode.
+- `vsync` ties the ticker to the screen refresh rate and mutes it when the route/widget is off-screen. Without `vsync`, animations would waste battery/CPU painting frames that the user cannot even see or run out of sync with display refreshes.
